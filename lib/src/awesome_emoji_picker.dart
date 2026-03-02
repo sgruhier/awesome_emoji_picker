@@ -37,6 +37,7 @@ class AwesomeEmojiPicker extends StatefulWidget {
     this.skinTone = EmojiSkinTone.normal,
     this.skinToneLabel = 'Skin Tone',
     this.autofocus = false,
+    this.toggleSearchField = false,
   });
 
   /// Callback that is called when the user selects an emoji.
@@ -88,6 +89,12 @@ class AwesomeEmojiPicker extends StatefulWidget {
   /// Whether the search input field should be autofocused when the emoji picker is opened.
   final bool autofocus;
 
+  /// Whether the search field can be toggled on/off via an icon in the category bar.
+  ///
+  /// When true, a search icon is shown at the end of the category bar to toggle
+  /// the search field visibility. When false, the search field is always visible.
+  final bool toggleSearchField;
+
   @override
   State<AwesomeEmojiPicker> createState() => _AwesomeEmojiPickerState();
 }
@@ -98,6 +105,7 @@ class _AwesomeEmojiPickerState extends State<AwesomeEmojiPicker> {
 
   // Search state
   String _query = '';
+  late bool _showSearch;
 
   // Category sections (fixed order)
   static const List<String> _defaultCategories = [
@@ -147,6 +155,8 @@ class _AwesomeEmojiPickerState extends State<AwesomeEmojiPicker> {
   @override
   void initState() {
     super.initState();
+    // If toggleSearchField is enabled, start with search hidden; otherwise always show it
+    _showSearch = !widget.toggleSearchField;
     // Prepare category header keys
     _headerKeys = {for (var cat in _categories) cat: GlobalKey()};
 
@@ -190,13 +200,14 @@ class _AwesomeEmojiPickerState extends State<AwesomeEmojiPicker> {
         mainAxisAlignment: MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SearchFieldWidget(
-            query: _query,
-            onChanged: (v) => setState(() => _query = v),
-            hintText: widget.searchHintText,
-            textStyle: Theme.of(context).textTheme.bodyMedium,
-            autofocus: widget.autofocus,
-          ),
+          if (_showSearch)
+            SearchFieldWidget(
+              query: _query,
+              onChanged: (v) => setState(() => _query = v),
+              hintText: widget.searchHintText,
+              textStyle: Theme.of(context).textTheme.bodyMedium,
+              autofocus: widget.autofocus,
+            ),
           if (!searching) ...[_buildCategoryBar(context)],
           Expanded(child: searching ? _buildSearchResults(context) : _buildGrid()),
         ],
@@ -279,6 +290,17 @@ class _AwesomeEmojiPickerState extends State<AwesomeEmojiPicker> {
       padding: widget.categoryBarPadding,
       categories: _categories,
       selectedIndex: _selectedCategoryIndex,
+      isSearchVisible: _showSearch,
+      onSearchToggle: widget.toggleSearchField
+          ? () {
+              setState(() {
+                _showSearch = !_showSearch;
+                if (!_showSearch) {
+                  _query = '';
+                }
+              });
+            }
+          : null,
       onSkinToneTap: (skinTone) {
         _repository = EmojiRepository(skinTone: skinTone);
         _repository.addListener(_onRepositoryChanged);

@@ -16,6 +16,8 @@ class CategoryBarWidget extends StatefulWidget {
   final EdgeInsets? padding;
   final TextStyle? headerTextStyle;
   final String skinToneLabel;
+  final bool isSearchVisible;
+  final VoidCallback? onSearchToggle;
   const CategoryBarWidget({
     super.key,
     required this.categories,
@@ -29,6 +31,8 @@ class CategoryBarWidget extends StatefulWidget {
     this.padding,
     this.headerTextStyle,
     required this.skinToneLabel,
+    this.isSearchVisible = true,
+    this.onSearchToggle,
   });
 
   @override
@@ -42,16 +46,36 @@ class _CategoryBarWidgetState extends State<CategoryBarWidget> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final iconCount = widget.categories.length + 1;
+        // +1 for skin tone, +1 for search toggle if callback provided
+        final extraIcons = widget.onSearchToggle != null ? 2 : 1;
+        final iconCount = widget.categories.length + extraIcons;
         final spacing = 8.0; // Adjust if you use different spacing
-        final iconTotalWidth =
-            iconCount * widget.iconSize + (iconCount - 1) * spacing + (widget.padding?.horizontal ?? 16);
+        final iconTotalWidth = iconCount * widget.iconSize + (iconCount - 1) * spacing + (widget.padding?.horizontal ?? 16);
         final fits = iconTotalWidth <= constraints.maxWidth;
 
         Widget row = Row(
           mainAxisAlignment: fits ? MainAxisAlignment.spaceEvenly : MainAxisAlignment.start,
-          children: List.generate(widget.categories.length + 1, (i) {
-            final selected = i == widget.selectedIndex;
+          children: List.generate(iconCount, (i) {
+            // Category icons
+            if (i < widget.categories.length) {
+              final selected = i == widget.selectedIndex;
+              return Padding(
+                padding: EdgeInsets.only(right: i == widget.categories.length - 1 ? 0 : spacing),
+                child: GestureDetector(
+                  onTap: () => widget.onCategoryTap(i),
+                  child: SvgPicture.asset(
+                    'assets/${widget.iconPaths[i]}',
+                    package: 'awesome_emoji_picker',
+                    width: widget.iconSize,
+                    height: widget.iconSize,
+                    colorFilter: selected
+                        ? ColorFilter.mode(widget.iconSelectedColor, BlendMode.srcIn)
+                        : ColorFilter.mode(widget.iconColor, BlendMode.srcIn),
+                  ),
+                ),
+              );
+            }
+            // Skin tone button (right after categories)
             if (i == widget.categories.length) {
               return SkinToneButton(
                 skinTone: selectedSkinTone,
@@ -62,18 +86,17 @@ class _CategoryBarWidgetState extends State<CategoryBarWidget> {
                 },
               );
             }
-            return Padding(
-              padding: EdgeInsets.only(right: i == widget.categories.length - 1 ? 0 : spacing),
-              child: GestureDetector(
-                onTap: () => widget.onCategoryTap(i),
-                child: SvgPicture.asset(
-                  'assets/${widget.iconPaths[i]}',
-                  package: 'awesome_emoji_picker',
-                  width: widget.iconSize,
-                  height: widget.iconSize,
-                  colorFilter: selected
-                      ? ColorFilter.mode(widget.iconSelectedColor, BlendMode.srcIn)
-                      : ColorFilter.mode(widget.iconColor, BlendMode.srcIn),
+            // Search toggle icon (last position, only when onSearchToggle != null)
+            return GestureDetector(
+              onTap: widget.onSearchToggle,
+              child: SvgPicture.asset(
+                'assets/search.svg',
+                package: 'awesome_emoji_picker',
+                width: widget.iconSize,
+                height: widget.iconSize,
+                colorFilter: ColorFilter.mode(
+                  widget.isSearchVisible ? widget.iconSelectedColor : widget.iconColor,
+                  BlendMode.srcIn,
                 ),
               ),
             );
