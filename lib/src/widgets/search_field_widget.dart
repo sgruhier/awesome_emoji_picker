@@ -67,11 +67,12 @@ class _SearchFieldWidgetState extends State<SearchFieldWidget> {
         decoration: InputDecoration(
           contentPadding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
           hintText: widget.hintText,
-          prefixIcon: Container(
-            width: 24,
-            height: 24,
-            // padding: const EdgeInsets.only(left: 6),
-            alignment: Alignment.center,
+          prefixIconConstraints: const BoxConstraints(
+            minWidth: 36,
+            minHeight: 0,
+          ),
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(left: 8, right: 4),
             child: SvgPicture.asset(
               'assets/search.svg',
               package: 'awesome_emoji_picker',
@@ -79,16 +80,21 @@ class _SearchFieldWidgetState extends State<SearchFieldWidget> {
                 Theme.of(context).inputDecorationTheme.prefixIconColor ?? Colors.grey,
                 BlendMode.srcIn,
               ),
-              width: 24,
-              height: 24,
+              width: 16,
+              height: 16,
             ),
+          ),
+          suffixIconConstraints: const BoxConstraints(
+            minWidth: 36,
+            minHeight: 0,
           ),
           suffixIcon: widget.query.isNotEmpty
               ? GestureDetector(
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    alignment: Alignment.center,
+                  onTap: () {
+                    _controller.clear();
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 4, right: 8),
                     child: SvgPicture.asset(
                       'assets/delete.svg',
                       package: 'awesome_emoji_picker',
@@ -96,11 +102,10 @@ class _SearchFieldWidgetState extends State<SearchFieldWidget> {
                         Theme.of(context).inputDecorationTheme.suffixIconColor ?? Colors.grey,
                         BlendMode.srcIn,
                       ),
+                      width: 16,
+                      height: 16,
                     ),
                   ),
-                  onTap: () {
-                    _controller.clear();
-                  },
                 )
               : null,
           filled: true,

@@ -37,6 +37,8 @@ void main() {
       EdgeInsets? padding,
       TextStyle? headerTextStyle,
       String? skinToneLabel,
+      bool? isSearchVisible,
+      VoidCallback? onSearchToggle,
     }) {
       return MaterialApp(
         home: Scaffold(
@@ -52,6 +54,8 @@ void main() {
             padding: padding,
             headerTextStyle: headerTextStyle,
             skinToneLabel: skinToneLabel ?? 'Skin Tone',
+            isSearchVisible: isSearchVisible ?? true,
+            onSearchToggle: onSearchToggle,
           ),
         ),
       );
@@ -310,6 +314,147 @@ void main() {
       for (int i = 1; i < allSkinToneButtons.length; i++) {
         expect(allSkinToneButtons[i].iconSize, customIconSize);
       }
+    });
+
+    group('search toggle', () {
+      testWidgets('does not show search icon when onSearchToggle is null', (WidgetTester tester) async {
+        await tester.pumpWidget(createWidget());
+
+        // No search icon should be present
+        expect(
+          find.byWidgetPredicate((w) => w is SvgPicture && w.bytesLoader.toString().contains('search.svg')),
+          findsNothing,
+        );
+      });
+
+      testWidgets('shows search icon when onSearchToggle is provided', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          createWidget(
+            onSearchToggle: () {},
+          ),
+        );
+
+        // Should have one more SvgPicture (the search icon) than without
+        final allSvgs = tester.widgetList<SvgPicture>(find.byType(SvgPicture)).toList();
+        // Without search toggle: categories(4) + skin tone main button SVG(1) + skin tone options(6) = 11
+        // With search toggle: + search(1) = 12
+        expect(allSvgs.length, categories.length + EmojiSkinTone.values.length + 1 + 1);
+      });
+
+      testWidgets('calls onSearchToggle when search icon is tapped', (WidgetTester tester) async {
+        int toggleCount = 0;
+        await tester.pumpWidget(
+          createWidget(
+            onSearchToggle: () => toggleCount++,
+          ),
+        );
+
+        // Tap the search icon (last SvgPicture in the row)
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(Row).first,
+                matching: find.byType(SvgPicture),
+              )
+              .last,
+        );
+        await tester.pump();
+
+        expect(toggleCount, 1);
+      });
+
+      testWidgets('search icon uses selectedColor when search is visible', (WidgetTester tester) async {
+        const iconColor = Colors.grey;
+        const selectedColor = Colors.blue;
+
+        await tester.pumpWidget(
+          createWidget(
+            onSearchToggle: () {},
+            isSearchVisible: true,
+            iconColor: iconColor,
+            iconSelectedColor: selectedColor,
+          ),
+        );
+
+        // The search icon (last SvgPicture in the Row) should have selectedColor
+        final rowSvgs = tester
+            .widgetList<SvgPicture>(
+              find.descendant(
+                of: find.byType(Row).first,
+                matching: find.byType(SvgPicture),
+              ),
+            )
+            .toList();
+        final searchSvg = rowSvgs.last;
+        expect(searchSvg.colorFilter, ColorFilter.mode(selectedColor, BlendMode.srcIn));
+      });
+
+      testWidgets('search icon uses normal color when search is hidden', (WidgetTester tester) async {
+        const iconColor = Colors.grey;
+        const selectedColor = Colors.blue;
+
+        await tester.pumpWidget(
+          createWidget(
+            onSearchToggle: () {},
+            isSearchVisible: false,
+            iconColor: iconColor,
+            iconSelectedColor: selectedColor,
+          ),
+        );
+
+        // The search icon should have normal iconColor
+        final rowSvgs = tester
+            .widgetList<SvgPicture>(
+              find.descendant(
+                of: find.byType(Row).first,
+                matching: find.byType(SvgPicture),
+              ),
+            )
+            .toList();
+        final searchSvg = rowSvgs.last;
+        expect(searchSvg.colorFilter, ColorFilter.mode(iconColor, BlendMode.srcIn));
+      });
+
+      testWidgets('search icon has same size as category icons', (WidgetTester tester) async {
+        const customIconSize = 32.0;
+        await tester.pumpWidget(
+          createWidget(
+            onSearchToggle: () {},
+            iconSize: customIconSize,
+          ),
+        );
+
+        final rowSvgs = tester
+            .widgetList<SvgPicture>(
+              find.descendant(
+                of: find.byType(Row).first,
+                matching: find.byType(SvgPicture),
+              ),
+            )
+            .toList();
+        final searchSvg = rowSvgs.last;
+        expect(searchSvg.width, customIconSize);
+        expect(searchSvg.height, customIconSize);
+      });
+
+      testWidgets('search icon is positioned after skin tone button', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          createWidget(
+            onSearchToggle: () {},
+          ),
+        );
+
+        // Get the Row's children order
+        final row = tester.widget<Row>(find.byType(Row).first);
+        final children = row.children;
+
+        // Last child should be a GestureDetector (search icon)
+        // Second-to-last should be SkinToneButton
+        expect(children.last, isA<GestureDetector>());
+        // Find the SkinToneButton - it should be second to last
+        final childList = children.toList();
+        expect(childList[childList.length - 2], isA<SkinToneButton>());
+      });
     });
   });
 }
